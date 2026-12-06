@@ -120,4 +120,3 @@ Razorpay currently limits Test Mode to 30 Payment Links per business. [Payment L
 - A browser opening or returning from the checkout link is not proof of payment. A valid Razorpay webhook is the source of truth.
 - If a payment succeeds with an unexpected amount or currency, the order is marked `payment_review` and stock remains reserved for manual review.
 - Product removal is a soft deactivation so historical order details remain available.
-

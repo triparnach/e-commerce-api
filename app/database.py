@@ -1,0 +1,47 @@
+"""Database engine and request-scoped SQLAlchemy sessions."""
+
+from collections.abc import Generator
+
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+from app.config import settings
+
+
+class Base(DeclarativeBase):
+    """Base class for the database models."""
+
+
+sqlite_connect_args = (
+    {"check_same_thread": False}
+    if settings.database_url.startswith("sqlite")
+    else {}
+)
+
+engine = create_engine(
+    settings.database_url,
+    connect_args=sqlite_connect_args,
+    pool_pre_ping=True,
+)
+
+
+if settings.database_url.startswith("sqlite"):
+
+    @event.listens_for(engine, "connect")
+    def enable_sqlite_foreign_keys(connection, _record) -> None:
+        """Make SQLite enforce the foreign keys declared by the models."""
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Yield one database session for the lifetime of an API request."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
